@@ -77,3 +77,6 @@
 - [x] Login sayfasını güncelleme - telefon + şifre ile giriş
 - [x] Şifre sıfırlama özelliği (SMS OTP ile)
 - [ ] Şifre değiştirme özelliği (Ayarlar sayfasında)
+
+## Bug Düzeltmeleri
+- [x] Telefon numarası validasyonu düzeltme (10 haneli numara kabul etmeli)

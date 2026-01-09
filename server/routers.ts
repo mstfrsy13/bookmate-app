@@ -51,7 +51,7 @@ const authRouter = router({
   // Send OTP to phone number (for registration or password reset)
   sendOtp: publicProcedure
     .input(z.object({
-      phoneNumber: z.string().regex(/^5[0-9]{9}$/, "Geçerli bir telefon numarası giriniz (5XXXXXXXXX)"),
+      phoneNumber: z.string().regex(/^[0-9]{10}$/, "Geçerli bir telefon numarası giriniz (10 haneli)"),
       purpose: z.enum(["register", "reset_password"]).default("register")
     }))
     .mutation(async ({ input }) => {
@@ -229,7 +229,7 @@ const authRouter = router({
   // Login with phone + password
   login: publicProcedure
     .input(z.object({
-      phoneNumber: z.string().regex(/^5[0-9]{9}$/, "Geçerli bir telefon numarası giriniz"),
+      phoneNumber: z.string().regex(/^[0-9]{10}$/, "Geçerli bir telefon numarası giriniz (10 haneli)"),
       password: z.string().min(1, "Şifre gereklidir"),
     }))
     .mutation(async ({ ctx, input }) => {
