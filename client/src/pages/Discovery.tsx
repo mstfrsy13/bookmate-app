@@ -23,13 +23,13 @@ export default function Discovery() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState<"left" | "right" | null>(null);
   
-  const { data: candidates, isLoading, refetch } = trpc.discovery.getCandidates.useQuery(undefined, {
+  const { data: candidates, isLoading, refetch } = trpc.discovery.getPotentialMatches.useQuery(undefined, {
     enabled: !!user
   });
   
   const swipeMutation = trpc.discovery.swipe.useMutation({
     onSuccess: (data) => {
-      if (data.matched) {
+      if (data.isMatch) {
         toast.success("🎉 Eşleşme! Artık sohbet edebilirsiniz.", {
           action: {
             label: "Mesaj Gönder",
@@ -187,7 +187,7 @@ export default function Discovery() {
                             </span>
                             <span className="flex items-center gap-1">
                               <BookOpen className="w-4 h-4" />
-                              {currentCandidate.readBooksCount} Kitap
+                              {currentCandidate.books?.length || 0} Kitap
                             </span>
                           </div>
                         </div>
@@ -224,11 +224,11 @@ export default function Discovery() {
                           <span className="text-sm">{currentCandidate.trustPoints} Güven Puanı</span>
                         </div>
                         
-                        {currentCandidate.sampleBooks && currentCandidate.sampleBooks.length > 0 && (
+                        {currentCandidate.books && currentCandidate.books.length > 0 && (
                           <div>
                             <p className="text-sm font-medium mb-2">Okuduğu Kitaplar:</p>
                             <div className="flex flex-wrap gap-2">
-                              {currentCandidate.sampleBooks.map((book, i) => (
+                              {currentCandidate.books.map((book: { title: string }, i: number) => (
                                 <span 
                                   key={i} 
                                   className="px-2 py-1 bg-primary/10 text-primary text-xs rounded-full"

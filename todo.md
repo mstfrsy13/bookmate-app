@@ -70,3 +70,10 @@
 ## Bekleyen Entegrasyonlar
 - [ ] Netgsm SMS entegrasyonu (API bilgileri bekleniyor)
 - [ ] PayTR ödeme entegrasyonu (MVP sonrası)
+
+## Şifre Tabanlı Giriş Sistemi (Yeni İstek)
+- [x] Veritabanına şifre alanı ekleme (hash'lenmiş)
+- [x] Kayıt akışını güncelleme - SMS doğrulama sonrası şifre oluşturma
+- [x] Login sayfasını güncelleme - telefon + şifre ile giriş
+- [x] Şifre sıfırlama özelliği (SMS OTP ile)
+- [ ] Şifre değiştirme özelliği (Ayarlar sayfasında)

@@ -24,7 +24,7 @@ export default function BookDetail() {
   const bookId = parseInt(params.bookId || "0");
   
   const { data: book, isLoading } = trpc.book.getById.useQuery(
-    { bookId },
+    { id: bookId },
     { enabled: !!user && bookId > 0 }
   );
 

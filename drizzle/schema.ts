@@ -57,6 +57,10 @@ export const users = mysqlTable("users", {
   suspendedUntil: timestamp("suspendedUntil"),
   violationCount: int("violationCount").default(0).notNull(),
   
+  // Password auth
+  passwordHash: varchar("passwordHash", { length: 255 }),
+  isPhoneVerified: boolean("isPhoneVerified").default(false).notNull(),
+  
   loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
   

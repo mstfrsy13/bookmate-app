@@ -36,7 +36,7 @@ export default function Profile() {
     enabled: !!user
   });
   
-  const { data: matches } = trpc.discovery.getMatches.useQuery(undefined, {
+  const { data: matches } = trpc.chat.getMatches.useQuery(undefined, {
     enabled: !!user
   });
   

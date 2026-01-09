@@ -26,7 +26,7 @@ export default function AdminPanel() {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   
-  const { data: reports, isLoading: reportsLoading } = trpc.admin.getReports.useQuery(undefined, {
+  const { data: reports, isLoading: reportsLoading } = trpc.admin.getPendingReports.useQuery(undefined, {
     enabled: !!user && user.role === "admin"
   });
   
@@ -34,7 +34,7 @@ export default function AdminPanel() {
     enabled: !!user && user.role === "admin"
   });
   
-  const handleReportMutation = trpc.admin.resolveReport.useMutation({
+  const handleReportMutation = trpc.admin.reviewReport.useMutation({
     onSuccess: () => {
       toast.success("Şikayet işlendi!");
     },
@@ -217,7 +217,7 @@ export default function AdminPanel() {
                     <label className="text-sm font-medium">Min. Kitap Uyumu (%)</label>
                     <Input 
                       type="number" 
-                      defaultValue={settings?.find(s => s.key === 'minBookMatchPercentage')?.value || '30'}
+                      defaultValue={settings?.['minBookMatchPercentage'] || '30'}
                       className="mt-1"
                     />
                   </div>
@@ -225,7 +225,7 @@ export default function AdminPanel() {
                     <label className="text-sm font-medium">Max. Yaş Farkı</label>
                     <Input 
                       type="number" 
-                      defaultValue={settings?.find(s => s.key === 'maxAgeDifference')?.value || '5'}
+                      defaultValue={settings?.['maxAgeDifference'] || '5'}
                       className="mt-1"
                     />
                   </div>
@@ -233,7 +233,7 @@ export default function AdminPanel() {
                     <label className="text-sm font-medium">Max. Mesafe (km)</label>
                     <Input 
                       type="number" 
-                      defaultValue={settings?.find(s => s.key === 'maxDistance')?.value || '20'}
+                      defaultValue={settings?.['maxDistance'] || '20'}
                       className="mt-1"
                     />
                   </div>
@@ -241,7 +241,7 @@ export default function AdminPanel() {
                     <label className="text-sm font-medium">Komisyon Oranı (%)</label>
                     <Input 
                       type="number" 
-                      defaultValue={settings?.find(s => s.key === 'commissionRate')?.value || '10'}
+                      defaultValue={settings?.['commissionRate'] || '10'}
                       className="mt-1"
                     />
                   </div>

@@ -316,7 +316,7 @@ export async function getUserMatches(userId: number) {
   const db = await getDb();
   if (!db) return [];
   
-  return await db.select()
+  const matchList = await db.select()
     .from(matches)
     .where(
       and(
@@ -325,6 +325,26 @@ export async function getUserMatches(userId: number) {
       )
     )
     .orderBy(desc(matches.createdAt));
+  
+  // Fetch other user details for each match
+  const matchesWithUsers = await Promise.all(
+    matchList.map(async (match) => {
+      const otherUserId = match.user1Id === userId ? match.user2Id : match.user1Id;
+      const otherUser = await getUserById(otherUserId);
+      return {
+        matchId: match.id,
+        ...match,
+        otherUser: otherUser ? {
+          id: otherUser.id,
+          name: otherUser.name,
+          profilePhotoUrl: otherUser.profilePhotoUrl,
+          bio: otherUser.bio,
+        } : null
+      };
+    })
+  );
+  
+  return matchesWithUsers;
 }
 
 export async function getMatchById(matchId: number) {
@@ -356,7 +376,7 @@ export async function createMessage(data: InsertMessage) {
   return result[0].insertId;
 }
 
-export async function getMatchMessages(matchId: number, userId: number) {
+export async function getMatchMessages(matchId: number, userId: number, limit: number = 50, offset: number = 0) {
   const db = await getDb();
   if (!db) return [];
   
@@ -371,7 +391,9 @@ export async function getMatchMessages(matchId: number, userId: number) {
         )
       )
     )
-    .orderBy(asc(messages.createdAt));
+    .orderBy(desc(messages.createdAt))
+    .limit(limit)
+    .offset(offset);
 }
 
 export async function markMessagesAsRead(matchId: number, receiverId: number) {
@@ -707,4 +729,421 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 
 function toRad(deg: number): number {
   return deg * (Math.PI / 180);
+}
+
+
+// ==================== PASSWORD AUTH QUERIES ====================
+
+export async function createUserWithPassword(data: {
+  openId: string;
+  phoneNumber: string;
+  name: string;
+  passwordHash: string;
+  isPhoneVerified: boolean;
+  loginMethod: string;
+}): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(users).values({
+    openId: data.openId,
+    phoneNumber: data.phoneNumber,
+    name: data.name,
+    passwordHash: data.passwordHash,
+    isPhoneVerified: data.isPhoneVerified,
+    loginMethod: data.loginMethod,
+  });
+  
+  return result[0].insertId;
+}
+
+export async function updateUserPassword(userId: number, passwordHash: string) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(users)
+    .set({ passwordHash })
+    .where(eq(users.id, userId));
+}
+
+export async function updateUserLastSignedIn(userId: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(users)
+    .set({ lastSignedIn: new Date() })
+    .where(eq(users.id, userId));
+}
+
+// ==================== ADDITIONAL HELPER QUERIES ====================
+
+export async function getUserBookCount(userId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  
+  const result = await db.select({ count: sql<number>`count(*)` })
+    .from(books)
+    .where(eq(books.userId, userId));
+  
+  return result[0]?.count ?? 0;
+}
+
+export async function getUserMatchCount(userId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  
+  const result = await db.select({ count: sql<number>`count(*)` })
+    .from(matches)
+    .where(
+      and(
+        or(eq(matches.user1Id, userId), eq(matches.user2Id, userId)),
+        eq(matches.isActive, true)
+      )
+    );
+  
+  return result[0]?.count ?? 0;
+}
+
+export async function getUserTrustPoints(userId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  
+  const result = await db.select({ trustPoints: users.trustPoints })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  
+  return result[0]?.trustPoints ?? 0;
+}
+
+export async function addTrustPoints(userId: number, points: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(users)
+    .set({ trustPoints: sql`${users.trustPoints} + ${points}` })
+    .where(eq(users.id, userId));
+}
+
+export async function updateUserDeposit(userId: number, amount: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(users)
+    .set({ depositBalance: sql`${users.depositBalance} + ${amount}` })
+    .where(eq(users.id, userId));
+}
+
+export async function decrementMatchesLeft(userId: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(users)
+    .set({ matchesLeft: sql`GREATEST(${users.matchesLeft} - 1, 0)` })
+    .where(eq(users.id, userId));
+}
+
+export async function getMutualSwipe(swiperId: number, swipedId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select()
+    .from(swipes)
+    .where(
+      and(
+        eq(swipes.swiperId, swiperId),
+        eq(swipes.swipedId, swipedId),
+        eq(swipes.liked, true)
+      )
+    )
+    .limit(1);
+  
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getCommonBooksPercentage(user1Id: number, user2Id: number) {
+  return await calculateCommonBooks(user1Id, user2Id);
+}
+
+export async function getAdminSettings(): Promise<Record<string, string>> {
+  const db = await getDb();
+  if (!db) return {};
+  
+  const settings = await db.select().from(adminSettings);
+  const result: Record<string, string> = {};
+  for (const setting of settings) {
+    result[setting.key] = setting.value;
+  }
+  return result;
+}
+
+export async function updateAdminSetting(key: string, value: string) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.insert(adminSettings)
+    .values({ key, value })
+    .onDuplicateKeyUpdate({ set: { value } });
+}
+
+export async function getPotentialMatches(userId: number, criteria: {
+  minBookPercentage: number;
+  maxAgeDiff: number;
+  maxDistanceKm: number;
+  userLat: number | null;
+  userLng: number | null;
+  userGender: string | null;
+  userBirthDate: Date | null;
+}) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  // If user doesn't have required info, return empty
+  if (!criteria.userGender || !criteria.userBirthDate) {
+    return [];
+  }
+  
+  // Get already swiped users
+  const swipedIds = await getSwipedUserIds(userId);
+  
+  // Determine target gender (opposite)
+  const targetGender = criteria.userGender === "male" ? "female" : "male";
+  
+  // Calculate age range
+  const now = new Date();
+  const userAge = now.getFullYear() - criteria.userBirthDate.getFullYear();
+  
+  // Get potential candidates
+  const candidates = await db.select()
+    .from(users)
+    .where(
+      and(
+        ne(users.id, userId),
+        eq(users.gender, targetGender),
+        eq(users.matchingEnabled, true),
+        eq(users.status, "active")
+      )
+    );
+  
+  // Filter candidates
+  const validCandidates = [];
+  for (const candidate of candidates) {
+    // Skip already swiped
+    if (swipedIds.includes(candidate.id)) continue;
+    
+    // Check age
+    if (candidate.birthDate) {
+      const candidateAge = now.getFullYear() - candidate.birthDate.getFullYear();
+      if (Math.abs(candidateAge - userAge) > criteria.maxAgeDiff) continue;
+    }
+    
+    // Check distance if user has location
+    if (criteria.userLat && criteria.userLng && candidate.latitude && candidate.longitude) {
+      const distance = calculateDistance(
+        criteria.userLat, criteria.userLng,
+        parseFloat(candidate.latitude), parseFloat(candidate.longitude)
+      );
+      if (distance > criteria.maxDistanceKm) continue;
+    }
+    
+    // Check book compatibility
+    const { percentage, count } = await calculateCommonBooks(userId, candidate.id);
+    if (percentage >= criteria.minBookPercentage || count >= 1) {
+      // Get candidate's books for display
+      const candidateBooks = await getUserReadBooks(candidate.id);
+      validCandidates.push({ 
+        ...candidate, 
+        commonBooksPercentage: percentage,
+        commonBooksCount: count,
+        books: candidateBooks.slice(0, 5) // Show first 5 books
+      });
+    }
+  }
+  
+  return validCandidates;
+}
+
+export async function deleteBook(bookId: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.delete(books).where(eq(books.id, bookId));
+}
+
+export async function getMessageById(messageId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select()
+    .from(messages)
+    .where(eq(messages.id, messageId))
+    .limit(1);
+  
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function completeQuizAttempt(attemptId: number, answers: number[], score: number, passed: boolean) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(quizAttempts)
+    .set({ 
+      answers: JSON.stringify(answers), 
+      score, 
+      passed, 
+      completedAt: new Date() 
+    })
+    .where(eq(quizAttempts.id, attemptId));
+}
+
+export async function updateBookQuizStatus(bookId: number, score: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(books)
+    .set({ 
+      quizPassed: true, 
+      quizScore: score, 
+      isRead: true,
+      lastQuizAttempt: new Date() 
+    })
+    .where(eq(books.id, bookId));
+}
+
+export async function updateBookLastQuizAttempt(bookId: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(books)
+    .set({ lastQuizAttempt: new Date() })
+    .where(eq(books.id, bookId));
+}
+
+export async function getNearbyPartnerCafes(latitude?: number, longitude?: number, maxDistance: number = 20) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const allCafes = await db.select()
+    .from(cafes)
+    .where(
+      and(
+        eq(cafes.isPartner, true),
+        eq(cafes.isActive, true)
+      )
+    );
+  
+  if (!latitude || !longitude) {
+    return allCafes;
+  }
+  
+  // Filter by distance
+  return allCafes.filter(cafe => {
+    const distance = calculateDistance(
+      latitude, longitude,
+      parseFloat(cafe.latitude), parseFloat(cafe.longitude)
+    );
+    return distance <= maxDistance;
+  });
+}
+
+export async function getAllCafes() {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return await db.select().from(cafes).orderBy(desc(cafes.createdAt));
+}
+
+export async function getUsers(page: number = 1, limit: number = 20, search?: string) {
+  const db = await getDb();
+  if (!db) return { users: [], total: 0 };
+  
+  const offset = (page - 1) * limit;
+  
+  let query = db.select().from(users);
+  
+  if (search) {
+    query = query.where(
+      or(
+        like(users.name, `%${search}%`),
+        like(users.phoneNumber, `%${search}%`)
+      )
+    ) as any;
+  }
+  
+  const userList = await query.limit(limit).offset(offset);
+  
+  const countResult = await db.select({ count: sql<number>`count(*)` }).from(users);
+  const total = countResult[0]?.count ?? 0;
+  
+  return { users: userList, total };
+}
+
+export async function updateUserStatus(userId: number, status: 'active' | 'suspended_week' | 'suspended_month' | 'banned', suspendedUntil?: Date) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(users)
+    .set({ status, suspendedUntil })
+    .where(eq(users.id, userId));
+}
+
+export async function incrementViolationCount(userId: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(users)
+    .set({ violationCount: sql`${users.violationCount} + 1` })
+    .where(eq(users.id, userId));
+}
+
+export async function resolveReport(reportId: number, resolvedBy: number, decision: string, notes?: string) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(reports)
+    .set({ 
+      status: 'resolved',
+      resolvedAt: new Date(),
+      resolvedBy,
+      aiDecision: decision,
+      adminNotes: notes
+    })
+    .where(eq(reports.id, reportId));
+}
+
+export async function confirmDelivery(transactionId: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  // Generate return code for lend/rent transactions
+  const returnCode = Math.random().toString().slice(2, 8);
+  
+  await db.update(transactions)
+    .set({ 
+      status: 'in_progress',
+      deliveryConfirmedAt: new Date(),
+      returnCode
+    })
+    .where(eq(transactions.id, transactionId));
+}
+
+export async function confirmReturn(transactionId: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(transactions)
+    .set({ 
+      status: 'completed',
+      returnConfirmedAt: new Date()
+    })
+    .where(eq(transactions.id, transactionId));
+}
+
+export async function returnDeposit(userId: number, amount: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(users)
+    .set({ depositBalance: sql`${users.depositBalance} + ${amount}` })
+    .where(eq(users.id, userId));
 }

@@ -21,7 +21,7 @@ export default function Dashboard() {
   const { user, loading, logout } = useAuth();
   const [, setLocation] = useLocation();
   
-  const { data: matches } = trpc.discovery.getMatches.useQuery(undefined, {
+  const { data: matches } = trpc.chat.getMatches.useQuery(undefined, {
     enabled: !!user
   });
   

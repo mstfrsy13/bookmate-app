@@ -26,10 +26,10 @@ export default function Chat() {
   const scrollRef = useRef<HTMLDivElement>(null);
   
   // Get match info from matches list
-  const { data: matches } = trpc.discovery.getMatches.useQuery(undefined, {
+  const { data: matches } = trpc.chat.getMatches.useQuery(undefined, {
     enabled: !!user
   });
-  const matchData = matches?.find(m => m.matchId === matchId);
+  const matchData = matches?.find((m: { matchId: number }) => m.matchId === matchId);
   const matchLoading = false;
   
   const { data: messages, isLoading: messagesLoading, refetch } = trpc.chat.getMessages.useQuery(

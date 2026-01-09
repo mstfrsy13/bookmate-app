@@ -16,7 +16,7 @@ export default function Matches() {
   const { user, loading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
   
-  const { data: matches, isLoading } = trpc.discovery.getMatches.useQuery(undefined, {
+  const { data: matches, isLoading } = trpc.chat.getMatches.useQuery(undefined, {
     enabled: !!user
   });
 

@@ -22,7 +22,7 @@ export default function Cafes() {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   
-  const { data: cafes, isLoading } = trpc.cafe.list.useQuery(undefined, {
+  const { data: cafes, isLoading } = trpc.cafe.list.useQuery({}, {
     enabled: !!user
   });
 
