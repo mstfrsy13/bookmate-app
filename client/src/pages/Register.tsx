@@ -60,14 +60,16 @@ export default function Register() {
   
   const handleSendOtp = (e: React.FormEvent) => {
     e.preventDefault();
-    const formattedPhone = phoneNumber.startsWith("+90") ? phoneNumber : `+90${phoneNumber.replace(/^0/, "")}`;
-    sendOtpMutation.mutate({ phoneNumber: formattedPhone });
+    // Sadece 10 haneli numara gönder, backend +90 ekleyecek
+    const cleanPhone = phoneNumber.replace(/^0/, "").slice(0, 10);
+    sendOtpMutation.mutate({ phoneNumber: cleanPhone });
   };
   
   const handleVerifyOtp = (e: React.FormEvent) => {
     e.preventDefault();
-    const formattedPhone = phoneNumber.startsWith("+90") ? phoneNumber : `+90${phoneNumber.replace(/^0/, "")}`;
-    verifyOtpMutation.mutate({ phoneNumber: formattedPhone, code: otp });
+    // Sadece 10 haneli numara gönder, backend +90 ekleyecek
+    const cleanPhone = phoneNumber.replace(/^0/, "").slice(0, 10);
+    verifyOtpMutation.mutate({ phoneNumber: cleanPhone, code: otp });
   };
   
   const handleCreateProfile = (e: React.FormEvent) => {

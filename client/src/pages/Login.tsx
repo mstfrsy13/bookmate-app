@@ -75,20 +75,23 @@ export default function Login() {
   
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    const formattedPhone = phoneNumber.startsWith("+90") ? phoneNumber : `+90${phoneNumber.replace(/^0/, "")}`;
-    loginMutation.mutate({ phoneNumber: formattedPhone, password });
+    // Sadece 10 haneli numara gönder, backend +90 ekleyecek
+    const cleanPhone = phoneNumber.replace(/^0/, "").slice(0, 10);
+    loginMutation.mutate({ phoneNumber: cleanPhone, password });
   };
   
   const handleSendOtp = (e: React.FormEvent) => {
     e.preventDefault();
-    const formattedPhone = phoneNumber.startsWith("+90") ? phoneNumber : `+90${phoneNumber.replace(/^0/, "")}`;
-    sendOtpMutation.mutate({ phoneNumber: formattedPhone });
+    // Sadece 10 haneli numara gönder, backend +90 ekleyecek
+    const cleanPhone = phoneNumber.replace(/^0/, "").slice(0, 10);
+    sendOtpMutation.mutate({ phoneNumber: cleanPhone, purpose: "reset_password" });
   };
   
   const handleVerifyOtp = (e: React.FormEvent) => {
     e.preventDefault();
-    const formattedPhone = phoneNumber.startsWith("+90") ? phoneNumber : `+90${phoneNumber.replace(/^0/, "")}`;
-    verifyOtpMutation.mutate({ phoneNumber: formattedPhone, code: otp });
+    // Sadece 10 haneli numara gönder, backend +90 ekleyecek
+    const cleanPhone = phoneNumber.replace(/^0/, "").slice(0, 10);
+    verifyOtpMutation.mutate({ phoneNumber: cleanPhone, code: otp });
   };
   
   const handleResetPassword = (e: React.FormEvent) => {
@@ -101,8 +104,9 @@ export default function Login() {
       toast.error("Şifre en az 6 karakter olmalı");
       return;
     }
-    const formattedPhone = phoneNumber.startsWith("+90") ? phoneNumber : `+90${phoneNumber.replace(/^0/, "")}`;
-    resetPasswordMutation.mutate({ phoneNumber: formattedPhone, newPassword });
+    // Sadece 10 haneli numara gönder, backend +90 ekleyecek
+    const cleanPhone = phoneNumber.replace(/^0/, "").slice(0, 10);
+    resetPasswordMutation.mutate({ phoneNumber: cleanPhone, newPassword });
   };
 
   return (
