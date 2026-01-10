@@ -80,3 +80,8 @@
 
 ## Bug Düzeltmeleri
 - [x] Telefon numarası validasyonu düzeltme (10 haneli numara kabul etmeli)
+- [x] Frontend telefon formatı düzeltme (+90 prefix kaldırıldı)
+
+## Kayıt Akışı Düzeltmeleri
+- [ ] Register sayfasında şifre oluşturma adımı ekleme (SMS doğrulaması sonrası)
+- [ ] Profil oluşturma sayfasından şifre alanını kaldırma

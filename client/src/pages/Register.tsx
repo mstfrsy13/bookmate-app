@@ -5,18 +5,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Heart, ArrowLeft, Loader2, User } from "lucide-react";
+import { Heart, ArrowLeft, Loader2, User, Lock } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
-type Step = "phone" | "otp" | "profile";
+type Step = "phone" | "otp" | "password" | "profile";
 
 export default function Register() {
   const [, setLocation] = useLocation();
   const [step, setStep] = useState<Step>("phone");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [otp, setOtp] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [profile, setProfile] = useState({
     name: "",
     birthDate: "",
@@ -37,11 +39,21 @@ export default function Register() {
     onSuccess: (data) => {
       if (!data.isNewUser) {
         toast.info("Zaten bir hesabınız var. Giriş yapılıyor...");
-        setLocation("/app");
+        setLocation("/login");
       } else {
         toast.success("Telefon doğrulandı!");
-        setStep("profile");
+        setStep("password");
       }
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    }
+  });
+  
+  const registerMutation = trpc.auth.register.useMutation({
+    onSuccess: () => {
+      toast.success("Hesap oluşturuldu! Profil bilgilerinizi tamamlayın.");
+      setStep("profile");
     },
     onError: (error) => {
       toast.error(error.message);
@@ -50,7 +62,7 @@ export default function Register() {
   
   const updateProfileMutation = trpc.user.updateProfile.useMutation({
     onSuccess: () => {
-      toast.success("Profil oluşturuldu!");
+      toast.success("Profil oluşturuldu! Hoş geldiniz!");
       setLocation("/app");
     },
     onError: (error) => {
@@ -70,6 +82,20 @@ export default function Register() {
     // Sadece 10 haneli numara gönder, backend +90 ekleyecek
     const cleanPhone = phoneNumber.replace(/^0/, "").slice(0, 10);
     verifyOtpMutation.mutate({ phoneNumber: cleanPhone, code: otp });
+  };
+  
+  const handleCreatePassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password.length < 6) {
+      toast.error("Şifre en az 6 karakter olmalı");
+      return;
+    }
+    if (password !== confirmPassword) {
+      toast.error("Şifreler eşleşmiyor");
+      return;
+    }
+    const cleanPhone = phoneNumber.replace(/^0/, "").slice(0, 10);
+    registerMutation.mutate({ phoneNumber: cleanPhone, password, name: "Yeni Kullanıcı" });
   };
   
   const handleCreateProfile = (e: React.FormEvent) => {
@@ -101,7 +127,9 @@ export default function Register() {
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
             <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center mx-auto mb-4">
-              {step === "profile" ? (
+              {step === "password" ? (
+                <Lock className="w-8 h-8 text-primary-foreground" />
+              ) : step === "profile" ? (
                 <User className="w-8 h-8 text-primary-foreground" />
               ) : (
                 <Heart className="w-8 h-8 text-primary-foreground" />
@@ -110,11 +138,13 @@ export default function Register() {
             <CardTitle className="font-serif text-2xl">
               {step === "phone" && "Kayıt Ol"}
               {step === "otp" && "Doğrulama"}
+              {step === "password" && "Şifre Oluştur"}
               {step === "profile" && "Profilinizi Oluşturun"}
             </CardTitle>
             <CardDescription>
               {step === "phone" && "Telefon numaranızla kayıt olun"}
               {step === "otp" && "Telefonunuza gelen kodu girin"}
+              {step === "password" && "Güvenli bir şifre oluşturun"}
               {step === "profile" && "Eşleşme için temel bilgilerinizi girin"}
             </CardDescription>
           </CardHeader>
@@ -199,6 +229,50 @@ export default function Register() {
                   onClick={() => setStep("phone")}
                 >
                   Numarayı Değiştir
+                </Button>
+              </form>
+            )}
+            
+            {step === "password" && (
+              <form onSubmit={handleCreatePassword} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="password">Şifre</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="En az 6 karakter"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                  <p className="text-xs text-muted-foreground">En az 6 karakter olmalı</p>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="confirmPassword">Şifreyi Onayla</Label>
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    placeholder="Şifrenizi tekrar girin"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                  />
+                </div>
+                
+                <Button 
+                  type="submit" 
+                  className="w-full" 
+                  disabled={password.length < 6 || password !== confirmPassword || registerMutation.isPending}
+                >
+                  {registerMutation.isPending ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Oluşturuluyor...
+                    </>
+                  ) : (
+                    "Devam Et"
+                  )}
                 </Button>
               </form>
             )}
